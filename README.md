@@ -18,20 +18,20 @@
 
 ## 📌 Overview
 
-
-OWeb is a web-application reconnaissance and assessment suite that fingerprints technologies, enumerates endpoints and checks for common web misconfigurations. It crawls a target, identifies server and framework details, inspects security headers and surfaces potential issues. It runs as a desktop application for authorized web-security testing.
+OWeb is an interactive terminal suite for web reconnaissance and security analysis. For a target site it inspects HTTP security headers, the SSL/TLS certificate and cipher, technologies (CMS, frameworks, analytics and WAF), cookie flags, the redirect chain, open ports, robots.txt and sitemap.xml, DNS records and WHOIS data. A full scan runs every module, calculates a security score and writes a report.
 
 ---
 
 ## ✨ Features
 
-
-- Technology fingerprinting (server, framework, CMS) from responses and headers
-- Endpoint enumeration and crawling of the target application
-- Security-header inspection (HSTS, CSP, X-Frame-Options and more)
-- Detection of common web misconfigurations and information disclosure
-- Export of findings for reporting
-- Desktop UI in the OWLSec theme with an offline --self-test
+- Full scan: all modules plus a security score and report
+- HTTP security-header analysis
+- SSL/TLS certificate, cipher and expiry checks
+- Technology detection: CMS, frameworks, analytics and WAF
+- Cookie security flags and the full redirect chain
+- Multi-threaded open-port scan
+- robots.txt and sitemap.xml review
+- DNS records (A, AAAA, MX, NS, TXT, CNAME) and WHOIS registration and expiry
 
 ---
 
@@ -44,10 +44,8 @@ OWeb is a web-application reconnaissance and assessment suite that fingerprints 
 
 ## 🚀 Usage
 
-
 ```bash
 ./OWeb
-./OWeb --self-test
 ./OWeb --help
 ```
 
