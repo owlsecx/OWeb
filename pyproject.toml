@@ -8,7 +8,7 @@ version = "1.0"
 description = "OWeb is an interactive terminal suite for web reconnaissance and security analysis."
 readme = "README.md"
 requires-python = ">=3.8"
-license = { text = "GPL-3.0" }
+license = { text = "GPL-3.0-only" }
 authors = [{ name = "khaled.s.haddad" }]
 keywords = ['web', 'security', 'owlsec']
 classifiers = [
