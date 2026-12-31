@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 from .deps import socket, threading
-from .session import get_domain
+from .session import get_host
 from .ui import C, c
 from .ui_helpers import err, nfo, print_header
 
@@ -22,8 +22,8 @@ PORTS = {
 HIGH_RISK_PORTS = {21, 23, 445, 3306, 6379, 9200, 27017}
 MED_RISK_PORTS  = {22, 3389, 5432, 587}
 
-def _check_port(host: str, port: int, service: str, results: list, lock: threading.Lock):
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+def _check_port(host: str, port: int, service: str, results: list, lock: threading.Lock, family: int):
+    sock = socket.socket(family, socket.SOCK_STREAM)
     try:
         sock.settimeout(2)
         if sock.connect_ex((host, port)) == 0:
@@ -33,27 +33,28 @@ def _check_port(host: str, port: int, service: str, results: list, lock: threadi
                 results.append({"port": port, "service": service, "risk": risk})
                 print(f"  {c('[OPEN]', C.LIME, C.BOLD)}  {c(str(port).rjust(5), C.WHITE)}/{c(service.ljust(18), C.CYAN)}  "
                       f"Risk: {c(risk, clr, C.BOLD)}")
-    except Exception:
+    except OSError:
         pass
     finally:
         sock.close()
 
 def scan_ports(url: str, report_data: dict):
     print_header("Open Port Scan", url)
-    domain  = get_domain(url)
+    domain  = get_host(url)
     results = []
     lock    = threading.Lock()
 
     try:
-        ip = socket.gethostbyname(domain)
+        found = sorted(socket.getaddrinfo(domain, None, type=socket.SOCK_STREAM), key=lambda x: x[0] != socket.AF_INET)
+        family, ip = found[0][0], found[0][4][0]
         nfo(f"Target: {c(domain, C.WHITE)}  →  {c(ip, C.CYAN)}  |  Scanning {len(PORTS)} ports …")
         print()
-    except Exception as e:
+    except (OSError, UnicodeError) as e:
         err(f"Cannot resolve host: {e}"); return
 
     threads = []
     for port, service in PORTS.items():
-        t = threading.Thread(target=_check_port, args=(ip, port, service, results, lock), daemon=True)
+        t = threading.Thread(target=_check_port, args=(ip, port, service, results, lock, family), daemon=True)
         threads.append(t)
         t.start()
     for t in threads:

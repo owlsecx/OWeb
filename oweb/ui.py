@@ -1,7 +1,7 @@
 
 
 from __future__ import annotations
-from .deps import os, re
+from .deps import os, re, sys
 
 # ════════════════════════════════════════════════════════════════
 #   COLORS
@@ -30,8 +30,14 @@ class C:
     DGRAY    = "\033[38;5;238m"
     RESET    = "\033[0m"
 
+USE_COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
 def c(text, *styles) -> str:
-    return "".join(styles) + str(text) + C.RESET
+    return "".join(styles) + str(text) + C.RESET if USE_COLOR else str(text)
+
+def printable(text) -> str:
+    """Text from a server without control characters."""
+    return "".join(ch if ch.isprintable() else "?" for ch in str(text))
 
 def strip_ansi(s: str) -> str:
     return re.sub(r'\033\[[0-9;]*m', '', s)

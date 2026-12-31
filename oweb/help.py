@@ -74,6 +74,7 @@ def show_help():
         ("[8]", "Robots & Sitemap", "robots.txt and sitemap.xml analysis"),
         ("[9]", "DNS Records",      "A · AAAA · MX · NS · TXT · CNAME lookup"),
         ("[W]", "WHOIS",            "Domain registration and expiry info"),
+        ("[C]", "Compare Scans",    "What changed between two JSON reports"),
         ("[H]", "Help",             "This help screen"),
         ("[0]", "Exit",             "Quit OWeb"),
     ]
@@ -107,8 +108,8 @@ def show_help():
     _title("OUTPUT FORMATS")
     _blank()
     fmts = [
-        ("HTML ", "Interactive report with score circle, tables, badges"),
-        ("JSON ", "Full structured data for programmatic processing"),
+        ("HTML ", "One self-contained page for the browser"),
+        ("JSON ", "Full structured data, also for a comparison"),
         ("CSV  ", "Flat tabular export for spreadsheet analysis"),
         ("TXT  ", "Plain-text summary report"),
         ("ALL  ", "Generate all four formats at once"),
@@ -127,7 +128,7 @@ def show_help():
     _title("REQUIREMENTS")
     _blank()
     _kv(c("Required", C.CYAN), c("pip install requests", C.WHITE), indent=4)
-    _kv(c("Optional", C.CYAN), c("pip install dnspython python-whois  (for DNS/WHOIS modules)", C.GRAY), indent=4)
+    _kv(c("Optional", C.CYAN), c("pip install dnspython  (all DNS record types)", C.GRAY), indent=4)
     _blank()
     _sep()
 
@@ -137,10 +138,10 @@ def show_help():
     _blank()
     tips = [
         "You can enter a domain (example.com) — HTTPS is auto-assumed.",
-        "Full Scan [1] runs all modules and generates an HTML report.",
+        "Full Scan [1] runs all modules and offers a report.",
         "Port scan uses multithreading — very fast on low-latency targets.",
         "Use JSON export and pipe to jq for flexible post-processing.",
-        "WHOIS and DNS modules require optional packages (see REQUIREMENTS).",
+        "Several sites, files and comparisons: OWeb --help",
         "HTML reports open directly in any browser — share with clients.",
     ]
     for i, tip in enumerate(tips, 1):

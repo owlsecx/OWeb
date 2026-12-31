@@ -1,10 +1,10 @@
 
 
 from __future__ import annotations
-from .deps import List
-from .session import make_session
+from .deps import List, requests
+from .session import fetch, reason_of
 from .spinner import Spinner
-from .ui import C, c
+from .ui import C, c, printable
 from .ui_helpers import err, print_header, row, section_line
 
 # ════════════════════════════════════════════════════════════════
@@ -16,20 +16,17 @@ def analyze_redirects(url: str, report_data: dict):
     redirect_chain: List[dict] = []
 
     try:
-        sp   = Spinner("Tracing redirects")
-        sp.start()
-        sess = make_session()
-        resp = sess.get(url, timeout=12, allow_redirects=True)
-        sp.stop()
+        with Spinner("Tracing redirects"):
+            resp = fetch(url)
 
         history = resp.history + [resp]
         section_line("Chain")
         for i, r in enumerate(history):
             sc   = r.status_code
-            loc  = r.headers.get("Location", r.url)
+            loc  = printable(r.headers.get("Location", r.url) if r is not resp else r.url)
             clr  = C.LIME if 200 <= sc < 300 else C.YELLOW if 300 <= sc < 400 else C.CRIMSON
             arrow = "  └→ " if i > 0 else "  [IN] "
-            print(f"  {c('│', C.CYAN)} {c(arrow, C.DGRAY)}{c(str(sc), clr, C.BOLD)}  {c(loc[:70], C.WHITE)}")
+            print(f"  {c('│', C.CYAN)} {c(arrow, C.DGRAY)}{c(str(sc), clr, C.BOLD)}  {c(loc, C.WHITE)}")
             redirect_chain.append({"status": sc, "url": loc})
 
         https_final = resp.url.startswith("https://")
@@ -47,5 +44,5 @@ def analyze_redirects(url: str, report_data: dict):
             "hsts": hsts,
         }
 
-    except Exception as e:
-        err(f"Redirect trace failed: {e}")
+    except requests.RequestException as e:
+        err(f"Redirect trace failed: {reason_of(e)}")

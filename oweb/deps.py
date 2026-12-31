@@ -1,68 +1,43 @@
-
-
-#!/usr/bin/env python3
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║                                                                              ║
-# ║   ██████╗ ██╗    ██╗███████╗██████╗                                         ║
-# ║  ██╔═══██╗██║    ██║██╔════╝██╔══██╗                                        ║
-# ║  ██║   ██║██║ █╗ ██║█████╗  ██████╔╝                                        ║
-# ║  ██║   ██║██║███╗██║██╔══╝  ██╔══██╗                                        ║
-# ║  ╚██████╔╝╚███╔███╔╝███████╗██████╔╝                                        ║
-# ║   ╚═════╝  ╚══╝╚══╝ ╚══════╝╚═════╝                                         ║
-# ║                                                                              ║
-# ║   Tool      : OWeb — Web Recon & Security Analysis Suite                    ║
-# ║   Category  : OForensics / Web Security                                     ║
-# ║   Version   : v1.0                                                          ║
-# ║   Developer : khaled.s.haddad                                               ║
-# ║   Website   : owlsec.org                                                    ║
-# ║   Platform  : Debian-based Linux OS                                         ║
-# ║                                                                              ║
-# ║   Modules   : Headers · SSL/TLS · Technologies · Cookies · Redirects        ║
-# ║               Ports · Robots · DNS · WHOIS · Security Score · HTML Report   ║
-# ║                                                                              ║
-# ║   Requires  : pip install requests dnspython python-whois                   ║
-# ║   AUTHORISED USE ONLY — owlsec.org                                         ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
-
 from __future__ import annotations
 
+import argparse
+import atexit
 import csv
-import html as html_lib
+import html
 import io
+import ipaddress
 import json
 import os
 import re
-import shutil
+import signal
 import socket
 import ssl
 import sys
 import textwrap
 import threading
 import time
+import urllib.error
 import urllib.parse
-from datetime import datetime
+import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 try:
     import requests
     from requests.adapters import HTTPAdapter
     from urllib3.util.retry import Retry
+    from urllib3.exceptions import InsecureRequestWarning
+    requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 except ImportError:
-    print("\033[91m[✘] Missing: pip install requests\033[0m")
+    print("OWeb needs the package requests: pip install requests", file=sys.stderr)
     sys.exit(1)
 
 # Optional enrichment libs — graceful degradation
 try:
+    import dns.exception as _dns_exception
     import dns.resolver as _dns_resolver
     HAS_DNS = True
 except ImportError:
     HAS_DNS = False
-    _dns_resolver = None
-
-try:
-    import whois as _whois
-    HAS_WHOIS = True
-except ImportError:
-    HAS_WHOIS = False
-    _whois = None
+    _dns_resolver = _dns_exception = None

@@ -9,7 +9,7 @@ from .ui import C, c, strip_ansi, term_width
 # ════════════════════════════════════════════════════════════════
 
 def clear():
-    if os.environ.get("OWEB_NO_CLEAR"):
+    if os.environ.get("OWEB_NO_CLEAR") or not sys.stdout.isatty():
         return
     if os.name == "nt":
         os.system("cls")
@@ -20,7 +20,7 @@ def clear():
 def pause():
     try:
         input(c("\n  [↩] Press Enter to return to menu … ", C.GOLD))
-    except (EOFError, KeyboardInterrupt):
+    except EOFError:
         print()
 
 def print_header(title: str, subtitle: str = ""):
@@ -67,17 +67,11 @@ def ts_compact() -> str:
 
 def _prompt(label: str, default: str = "") -> str:
     hint = f" [{c(default, C.DGRAY)}]" if default else ""
-    try:
-        val = input(c("  [»] ", C.GOLD) + c(label, C.WHITE) + hint + c(": ", C.GOLD)).strip()
-    except (EOFError, KeyboardInterrupt):
-        return default
+    val = input(c("  [»] ", C.GOLD) + c(label, C.WHITE) + hint + c(": ", C.GOLD)).strip()
     return val if val else default
 
 def _prompt_bool(label: str, default: bool = False) -> bool:
     d   = c("Y", C.GREEN) + c("/n", C.DGRAY) if default else c("y", C.DGRAY) + c("/N", C.CRIMSON)
-    try:
-        raw = input(c("  [»] ", C.GOLD) + c(f"{label} [", C.WHITE) + d + c("]: ", C.WHITE)).strip().lower()
-    except (EOFError, KeyboardInterrupt):
-        return default
+    raw = input(c("  [»] ", C.GOLD) + c(f"{label} [", C.WHITE) + d + c("]: ", C.WHITE)).strip().lower()
     if not raw: return default
     return raw in ("y", "yes", "1", "true")

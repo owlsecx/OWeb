@@ -1,7 +1,7 @@
 
 
 from __future__ import annotations
-from .deps import HTTPAdapter, Optional, Path, Retry, os, re, requests, urllib
+from .deps import HTTPAdapter, Optional, Path, Retry, os, re, requests, time, urllib
 from .constants import VERSION
 from .ui_helpers import _prompt, err
 
@@ -16,14 +16,72 @@ BASE_HEADERS = {
     "Accept-Encoding": "gzip, deflate",
 }
 
-def make_session(retries: int = 2, timeout: int = 12) -> requests.Session:
+def make_session(retries: int = 2) -> requests.Session:
     s = requests.Session()
     s.headers.update(BASE_HEADERS)
     retry = Retry(total=retries, backoff_factor=0.5,
-                  status_forcelist=[500, 502, 503, 504])
+                  status_forcelist=[502, 503, 504], raise_on_status=False)
     s.mount("https://", HTTPAdapter(max_retries=retry))
     s.mount("http://",  HTTPAdapter(max_retries=retry))
     return s
+
+MAX_BODY = 512 * 1024
+
+
+def fetch(url: str, timeout: int = 12) -> requests.Response:
+    """GET with redirects. Only the first half megabyte is read. A certificate
+    that is not trusted is noted in response.untrusted, the page is read all
+    the same. Raises requests.RequestException."""
+    session, untrusted = make_session(), ""
+    try:
+        resp = session.get(url, timeout=timeout, stream=True)
+    except requests.exceptions.SSLError as exc:
+        if "CERTIFICATE_VERIFY_FAILED" not in str(exc) and "certificate" not in str(exc).lower():
+            raise
+        untrusted = "certificate not trusted"
+        resp = session.get(url, timeout=timeout, stream=True, verify=False)
+    with resp:
+        data, end = b"", time.monotonic() + timeout
+        for part in resp.iter_content(65536):
+            data += part
+            if len(data) >= MAX_BODY or time.monotonic() > end:
+                break
+    resp._content, resp._content_consumed = data, True
+    resp.untrusted = untrusted
+    return resp
+
+
+def reason_of(exc: Exception) -> str:
+    """Short text for a failed request."""
+    if isinstance(exc, requests.exceptions.Timeout):
+        return "no answer in time"
+    if isinstance(exc, requests.exceptions.SSLError):
+        return "no TLS connection possible"
+    if isinstance(exc, requests.exceptions.TooManyRedirects):
+        return "too many redirects"
+    if re.search("NameResolution|not known|No address", str(exc)):
+        return "the name does not exist"
+    if isinstance(exc, requests.exceptions.ConnectionError):
+        return "no connection"
+    return type(exc).__name__
+
+
+def get_host(url: str) -> str:
+    """The host as it stands in the address, with www."""
+    return urllib.parse.urlsplit(url if "://" in url else "https://" + url).hostname or ""
+
+
+def get_origin(url: str) -> str:
+    """scheme://host:port"""
+    parts = urllib.parse.urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}"
+
+
+def tls_port(url: str) -> int:
+    """Port of the TLS service: that of an https address, else 443."""
+    parts = urllib.parse.urlsplit(url)
+    return (parts.port or 443) if parts.scheme == "https" else 443
+
 
 def normalize_url(target: str) -> str:
     target = (target or "").strip()
@@ -36,12 +94,16 @@ def normalize_url(target: str) -> str:
             if not sep or not _host or not port.isdigit():
                 return ""
         target = "https://" + target
-    parsed = urllib.parse.urlparse(target)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+    try:
+        parsed = urllib.parse.urlparse(target)
+        good = parsed.scheme in ("http", "https") and parsed.hostname and parsed.port != 0
+        (parsed.hostname or "").encode("idna")
+    except (UnicodeError, ValueError):
         return ""
-    return target
+    return target if good else ""
 
 def get_domain(url: str) -> str:
+    """Host without www., for DNS, WHOIS and file names."""
     parsed = urllib.parse.urlparse(url if "://" in (url or "") else "https://" + (url or ""))
     host = parsed.hostname or ""
     return re.sub(r"(?i)^www\.", "", host)
@@ -99,6 +161,7 @@ def safe_label(domain: str) -> str:
 def get_url() -> Optional[str]:
     raw = _prompt("Enter target URL or domain (e.g. example.com)")
     if not raw:
+        err("No URL entered.")
         return None
     url = normalize_url(raw)
     if not url:

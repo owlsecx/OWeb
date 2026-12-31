@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oweb"
-version = "1.0"
-description = "OWeb is an interactive terminal suite for web reconnaissance and security analysis."
+version = "2.0.0"
+description = "OWeb is an interactive terminal suite for web reconnaissance and security analysis, with comparison of scans and terminal commands."
 readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "GPL-3.0-only" }
@@ -21,6 +21,7 @@ classifiers = [
 ]
 dependencies = [
     "requests",
+    "dnspython",
 ]
 
 [project.urls]

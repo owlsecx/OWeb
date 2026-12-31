@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 from .deps import Optional, requests
-from .session import make_session
+from .session import fetch, reason_of
 from .spinner import Spinner
-from .ui import C, c
-from .ui_helpers import err, print_header, row, section_line
+from .ui import C, c, printable
+from .ui_helpers import err, print_header, row, section_line, warn
 
 # ════════════════════════════════════════════════════════════════
 #   MODULE 1: HTTP HEADERS
@@ -35,17 +35,16 @@ def analyze_headers(url: str, report_data: dict) -> Optional[requests.Response]:
     header_result = {"present": [], "missing": [], "sensitive": [], "info": {}}
 
     try:
-        sess = make_session()
-        sp   = Spinner("Fetching headers")
-        sp.start()
-        resp = sess.get(url, timeout=12, allow_redirects=True)
-        sp.stop()
-        h    = {k.lower(): v for k, v in resp.headers.items()}
+        with Spinner("Fetching headers"):
+            resp = fetch(url)
+        if resp.untrusted:
+            warn("The certificate of this site is not trusted (see SSL / TLS)")
+        h    = {k.lower(): printable(v) for k, v in resp.headers.items()}
 
         section_line("General")
         sc_clr = C.LIME if resp.status_code == 200 else C.YELLOW if resp.status_code < 400 else C.CRIMSON
         row("Status Code", c(str(resp.status_code), sc_clr, C.BOLD))
-        row("Final URL",   resp.url[:70])
+        row("Final URL",   printable(resp.url))
         row("Content-Type", h.get("content-type", "N/A")[:60])
         row("Server",       h.get("server", c("(hidden)", C.GRAY)))
         row("X-Powered-By", h.get("x-powered-by", c("(hidden)", C.GRAY)))
@@ -83,12 +82,7 @@ def analyze_headers(url: str, report_data: dict) -> Optional[requests.Response]:
         report_data["_scores"]["headers"] = sec_score
         return resp
 
-    except requests.exceptions.SSLError:
-        err("SSL certificate error — try http:// prefix")
-    except requests.exceptions.ConnectionError:
-        err("Connection failed — check the URL")
-    except requests.exceptions.Timeout:
-        err("Request timed out")
-    except Exception as e:
-        err(f"Header fetch failed: {e}")
+    except requests.RequestException as e:
+        err(f"No answer: {reason_of(e)}")
+        report_data["error"] = reason_of(e)
     return None
